@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soga Neón Fosforescente</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #000;
+      overflow: hidden;
+      cursor: none;
+    }
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    let hue = 0;
+    let isDrawing = false;
+    let target = { x: 0, y: 0 };
+
+    const segments = [];
+    const SEGMENTS = 40; // longitud de la soga
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function initSegments(x, y) {
+      segments.length = 0;
+      for (let i = 0; i < SEGMENTS; i++) {
+        segments.push({ x, y });
+      }
+    }
+
+    function animate() {
+      // Fondo más oscuro y estable
+      ctx.fillStyle = "rgba(0, 0, 0, 0.2)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (isDrawing) {
+        const head = segments[0];
+        head.x += (target.x - head.x) * 0.25;
+        head.y += (target.y - head.y) * 0.25;
+
+        for (let i = 1; i < segments.length; i++) {
+          const prev = segments[i - 1];
+          const seg = segments[i];
+          seg.x += (prev.x - seg.x) * 0.35;
+          seg.y += (prev.y - seg.y) * 0.35;
+        }
+      } else if (segments.length > 1) {
+        segments.pop();
+      }
+
+      if (segments.length > 2) {
+        hue = (hue + 2) % 360;
+        const neonColor = `hsl(${hue}, 100%, 60%)`;
+
+        ctx.beginPath();
+        ctx.moveTo(segments[0].x, segments[0].y);
+
+        for (let i = 1; i < segments.length - 2; i++) {
+          const xc = (segments[i].x + segments[i + 1].x) / 2;
+          const yc = (segments[i].y + segments[i + 1].y) / 2;
+          ctx.quadraticCurveTo(segments[i].x, segments[i].y, xc, yc);
+        }
+        ctx.lineTo(
+          segments[segments.length - 1].x,
+          segments[segments.length - 1].y
+        );
+
+        // Capa fosforescente fuerte (halo)
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = neonColor;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.shadowBlur = 60; // brillo extendido
+        ctx.shadowColor = neonColor;
+        ctx.globalAlpha = 0.9;
+        ctx.stroke();
+
+        // Capa media (resplandor intermedio)
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = neonColor;
+        ctx.shadowBlur = 25;
+        ctx.globalAlpha = 0.7;
+        ctx.stroke();
+
+        // Capa central (núcleo brillante blanco)
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "white";
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+        ctx.stroke();
+
+        // Restaurar alpha
+        ctx.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // Eventos mouse
+    window.addEventListener("mousedown", (e) => {
+      isDrawing = true;
+      target.x = e.clientX;
+      target.y = e.clientY;
+      initSegments(target.x, target.y);
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (isDrawing) {
+        target.x = e.clientX;
+        target.y = e.clientY;
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      isDrawing = false;
+    });
+
+    // Eventos touch
+    window.addEventListener("touchstart", (e) => {
+      isDrawing = true;
+      const touch = e.touches[0];
+      target.x = touch.clientX;
+      target.y = touch.clientY;
+      initSegments(target.x, target.y);
+    });
+
+    window.addEventListener("touchmove", (e) => {
+      if (isDrawing) {
+        const touch = e.touches[0];
+        target.x = touch.clientX;
+        target.y = touch.clientY;
+      }
+    });
+
+    window.addEventListener("touchend", () => {
+      isDrawing = false;
+    });
+
+    animate();
+  </script>
+</body>
+</html>
